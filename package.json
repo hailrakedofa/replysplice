@@ -1,0 +1,15 @@
+{
+  "name": "replysplice",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline Ethereum JSON-RPC batch response inspector",
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "test": "node --test tests/core.test.cjs",
+    "test:browser": "python tests/browser.py",
+    "check:build": "node scripts/build.cjs --check"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

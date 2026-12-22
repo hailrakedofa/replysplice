@@ -1,0 +1,7 @@
+{
+  "format": "replysplice-case",
+  "version": 1,
+  "name": "The crossed batch",
+  "requestText": "[\n  {\n    \"jsonrpc\": \"2.0\",\n    \"id\": 7,\n    \"method\": \"eth_chainId\"\n  },\n  {\n    \"jsonrpc\": \"2.0\",\n    \"id\": \"7\",\n    \"method\": \"eth_blockNumber\"\n  },\n  {\n    \"jsonrpc\": \"2.0\",\n    \"id\": \"net\",\n    \"method\": \"net_version\"\n  },\n  {\n    \"jsonrpc\": \"2.0\",\n    \"id\": 8,\n    \"method\": \"eth_syncing\"\n  },\n  {\n    \"jsonrpc\": \"2.0\",\n    \"id\": \"node\",\n    \"method\": \"web3_clientVersion\"\n  },\n  {\n    \"jsonrpc\": \"2.0\",\n    \"method\": \"demo_tick\"\n  }\n]",
+  "responseText": "[\n  {\n    \"jsonrpc\": \"2.0\",\n    \"id\": \"7\",\n    \"result\": \"0x1030\"\n  },\n  {\n    \"jsonrpc\": \"2.0\",\n    \"id\": \"node\",\n    \"result\": \"FixtureNode/1.0\"\n  },\n  {\n    \"jsonrpc\": \"2.0\",\n    \"id\": 7,\n    \"result\": \"0x1\"\n  },\n  {\n    \"jsonrpc\": \"2.0\",\n    \"id\": 8,\n    \"error\": {\n      \"code\": -32601,\n      \"message\": \"Not enabled in this fixture\"\n    }\n  },\n  {\n    \"jsonrpc\": \"2.0\",\n    \"id\": \"late\",\n    \"result\": false\n  }\n]"
+}
