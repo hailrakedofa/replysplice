@@ -36,6 +36,23 @@
   const NUMBER_OR_STRING = /"(?:\\[\s\S]|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
   const labels = Object.freeze({result:"Result",fault:"RPC error",missing:"Missing reply",extra:"Unmatched reply",notification:"Notification",ambiguous:"Ambiguous ID",unresolved:"Null ID",unsupported:"Unsupported ID",invalid:"Invalid entry",invalidPeer:"Invalid peer"});
   const attention = s => !["result","notification"].includes(s);
+  function rejectRepeatedMembers(text, side) {
+    const stack = []; let previous = null;
+    // The input has already passed JSON.parse. A colon therefore always follows a member name.
+    const pieces = /"(?:\\[\s\S]|[^"\\])*"|[{}\[\]:]/g;
+    for (const match of text.matchAll(pieces)) {
+      const t = match[0];
+      if (t === "{") stack.push(new Set());
+      else if (t === "[") stack.push(null);
+      else if (t === "}" || t === "]") stack.pop();
+      else if (t === ":") {
+        const seen = stack[stack.length-1], key = JSON.parse(previous);
+        if (seen.has(key)) throw Error(side + ": repeated object member " + JSON.stringify(key.slice(0,80)) + ". Keep one value so the capture is unambiguous.");
+        seen.add(key);
+      }
+      previous = t;
+    }
+  }
   function read(text, side) {
     if (typeof text !== "string" || text.length > MAX_CHARS) throw Error(side + ": use at most 524,288 characters per capture.");
     if (!text.trim() && side === "Replies") return [[], []];
@@ -48,6 +65,7 @@
     }
     let array;
     try { array = JSON.parse(text); } catch { throw Error(side + ": invalid JSON. Check commas, quotes and brackets."); }
+    rejectRepeatedMembers(text,side);
     if (!Array.isArray(array)) throw Error(side + ": paste a JSON array, not a single object.");
     if (!array.length && side === "Requests") throw Error("Requests: a request batch cannot be empty.");
     if (array.length > MAX_ROWS) throw Error(side + ": maximum 2,000 entries per side.");
@@ -194,7 +212,7 @@
   function port(row){
     const right=row.side==="reply", b=el("button","port "+row.status+(right?" right":"")); b.type="button";b.dataset.token=token(row);
     b.setAttribute("aria-pressed","false");const id=K.idLabel(row.id), name=peerName(row);
-    b.setAttribute("aria-label",location(row)+": "+small(name,110)+", ID "+small(id,110)+", "+K.labels[row.status]);b.title=location(row)+" · "+small(name,120)+" · "+small(id,80);
+    b.setAttribute("aria-description",location(row)+": "+small(name,110)+", ID "+small(id,110)+", "+K.labels[row.status]);b.title=location(row)+" · "+small(name,120)+" · "+small(id,80);
     const pos=el("span","pos",String(row.index).padStart(2,"0")),nm=el("span","name",small(name)),tag=el("span","idtag",small(id,64)),pin=el("span","pin");
     b.append(...(right?[pin,tag,nm,pos]:[pos,nm,tag,pin]));b.addEventListener("click",()=>pick(row,b));return b;
   }
@@ -222,7 +240,7 @@
       const loc=(r.side==="request"?"REQ ":"RPL ")+String(r.index).padStart(2,"0")+(r.peer!==null?" → "+String(r.peer).padStart(2,"0"):"");
       const method=r.method===null?(r.side==="request"?"Invalid request":"Reply only"):r.method, id=K.idLabel(r.id);
       b.append(el("span","slot",loc),el("span","method",small(method,140)),el("span","idcell",small(id,140)),el("span","badge "+r.status,K.labels[r.status]),el("span","arrow","↗"));
-      b.setAttribute("aria-label",location(r)+": "+small(method,100)+", ID "+small(id,100)+", "+K.labels[r.status]+". Inspect.");
+      b.setAttribute("aria-description",location(r)+": "+small(method,100)+", ID "+small(id,100)+", "+K.labels[r.status]+". Inspect.");
       const sr=rowFor(selected);
       if(selected===token(r)||(sr&&sr.side!==r.side && sr.peer===r.index))b.classList.add("chosen");
       b.addEventListener("click",()=>pick(r,b));list.append(b);

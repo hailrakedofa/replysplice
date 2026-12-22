@@ -32,7 +32,7 @@
   function port(row){
     const right=row.side==="reply", b=el("button","port "+row.status+(right?" right":"")); b.type="button";b.dataset.token=token(row);
     b.setAttribute("aria-pressed","false");const id=K.idLabel(row.id), name=peerName(row);
-    b.setAttribute("aria-label",location(row)+": "+small(name,110)+", ID "+small(id,110)+", "+K.labels[row.status]);b.title=location(row)+" · "+small(name,120)+" · "+small(id,80);
+    b.setAttribute("aria-description",location(row)+": "+small(name,110)+", ID "+small(id,110)+", "+K.labels[row.status]);b.title=location(row)+" · "+small(name,120)+" · "+small(id,80);
     const pos=el("span","pos",String(row.index).padStart(2,"0")),nm=el("span","name",small(name)),tag=el("span","idtag",small(id,64)),pin=el("span","pin");
     b.append(...(right?[pin,tag,nm,pos]:[pos,nm,tag,pin]));b.addEventListener("click",()=>pick(row,b));return b;
   }
@@ -60,7 +60,7 @@
       const loc=(r.side==="request"?"REQ ":"RPL ")+String(r.index).padStart(2,"0")+(r.peer!==null?" → "+String(r.peer).padStart(2,"0"):"");
       const method=r.method===null?(r.side==="request"?"Invalid request":"Reply only"):r.method, id=K.idLabel(r.id);
       b.append(el("span","slot",loc),el("span","method",small(method,140)),el("span","idcell",small(id,140)),el("span","badge "+r.status,K.labels[r.status]),el("span","arrow","↗"));
-      b.setAttribute("aria-label",location(r)+": "+small(method,100)+", ID "+small(id,100)+", "+K.labels[r.status]+". Inspect.");
+      b.setAttribute("aria-description",location(r)+": "+small(method,100)+", ID "+small(id,100)+", "+K.labels[r.status]+". Inspect.");
       const sr=rowFor(selected);
       if(selected===token(r)||(sr&&sr.side!==r.side && sr.peer===r.index))b.classList.add("chosen");
       b.addEventListener("click",()=>pick(r,b));list.append(b);

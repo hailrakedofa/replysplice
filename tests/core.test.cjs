@@ -16,3 +16,27 @@ test("malformed and unusual IDs stay unpaired",()=>{const x=model([R(true),R({})
 test("structural and operational caps give actionable errors",()=>{for(const [r,p,re] of [["{}","[]",/array/],["[]","[]",/empty/],["[1,]","[]",/invalid JSON/],[js([R(1)]),"{}",/Replies/],["[".repeat(100)+"]".repeat(100),"[]",/nesting/],[" ".repeat(K.MAX_CHARS+1),"[]",/524/],[js(Array(2001).fill(1)),"[]",/2,000/]])a.throws(()=>q(r,p),re);});
 test("case is a lossless input container; report omits traffic payloads",()=>{const raw=' [{"jsonrpc":"2.0","id":0,"method":"x","params":["secret-demo"]}]\n';const r='[{"jsonrpc":"2.0","id":0,"result":"hidden-demo"}]';const c=makeCase("  Test  ",raw,r);a.equal(c.name,"Test");a.deepEqual(loadCase(js(c)),c);a.ok(!/secret-demo|hidden-demo/.test(js(report(q(raw,r)))));for(const wrong of ["{}",js(report(q(raw,r))),js({...c,version:99}),js({...c,name:" "}),js({...c,requestText:3})])a.throws(()=>loadCase(wrong));});
 test("all 720 permutations preserve identity and symmetric peer indices",()=>{function* permute(xs,ys=[]){if(!xs.length)yield ys;for(let i=0;i<xs.length;i++)yield*permute([...xs.slice(0,i),...xs.slice(i+1)],[...ys,xs[i]]);}const ids=[1,"1","",0,"r","constructor"];let n=0;for(const p of permute(ids)){let x=model(ids.map(i=>R(i)),p.map(i=>P(i)));a.equal(x.summary.pairs,6);for(const row of x.requests){a.equal(x.replies[row.peer-1].peer,row.index);a.equal(x.replies[row.peer-1].id.key,row.id.key);}n++;}a.equal(n,720);});
+test("rejects duplicate object names, including escaped equivalents in nested payloads",()=>{
+  a.throws(()=>q('[{"jsonrpc":"2.0","method":"x","id":2,"\\u0069d":3}]',"[]"),/repeated object member "id"/);
+  a.throws(()=>q(js([R(1)]),'[{"jsonrpc":"2.0","id":1,"result":{"field":1,"field":2}}]'),/Replies: repeated/);
+  a.equal(model([R("a:b{}"),R("a:b[]")],[P("a:b[]",{"a:b":{c:":]}"},"a:d":"{:"}),P("a:b{}")]).summary.pairs,2);
+});
+test("2,000-row permutation keeps last and first ledger entries correct",()=>{
+  let ids=Array.from({length:2000},(_,i)=>i);
+  let x=model(ids.map(i=>R(i)),ids.slice().reverse().map(i=>P(i)));
+  a.equal(x.summary.pairs,2000);a.equal(x.requests[1999].peer,1);a.equal(x.requests[0].peer,2000);
+});
+test("mixed incomplete and duplicate captures agree with an independent typed-identity oracle",()=>{
+  let state=97; const next=n=>{state=(1664525*state+1013904223)>>>0;return state%n;};
+  const space=[0,1,2,"0","1","2","","__proto__","-3",-3];
+  for(let t=0;t<240;t++){
+    let xids=Array.from({length:1+next(18)},()=>space[next(space.length)]);
+    let yids=Array.from({length:next(20)},()=>space[next(space.length)]);
+    let x=model(xids.map(i=>R(i)),yids.map(i=>P(i)));
+    x.requests.forEach((r,i)=>{
+      const key=xids[i],xa=xids.filter(k=>k===key).length,ya=yids.filter(k=>k===key).length;
+      const use=xa===1&&ya===1;a.equal(r.peer,use?yids.indexOf(key)+1:null);
+      a.equal(r.status,xa>1||ya>1?"ambiguous":!ya?"missing":"result");
+    });
+  }
+});

@@ -10,6 +10,23 @@
   const NUMBER_OR_STRING = /"(?:\\[\s\S]|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
   const labels = Object.freeze({result:"Result",fault:"RPC error",missing:"Missing reply",extra:"Unmatched reply",notification:"Notification",ambiguous:"Ambiguous ID",unresolved:"Null ID",unsupported:"Unsupported ID",invalid:"Invalid entry",invalidPeer:"Invalid peer"});
   const attention = s => !["result","notification"].includes(s);
+  function rejectRepeatedMembers(text, side) {
+    const stack = []; let previous = null;
+    // The input has already passed JSON.parse. A colon therefore always follows a member name.
+    const pieces = /"(?:\\[\s\S]|[^"\\])*"|[{}\[\]:]/g;
+    for (const match of text.matchAll(pieces)) {
+      const t = match[0];
+      if (t === "{") stack.push(new Set());
+      else if (t === "[") stack.push(null);
+      else if (t === "}" || t === "]") stack.pop();
+      else if (t === ":") {
+        const seen = stack[stack.length-1], key = JSON.parse(previous);
+        if (seen.has(key)) throw Error(side + ": repeated object member " + JSON.stringify(key.slice(0,80)) + ". Keep one value so the capture is unambiguous.");
+        seen.add(key);
+      }
+      previous = t;
+    }
+  }
   function read(text, side) {
     if (typeof text !== "string" || text.length > MAX_CHARS) throw Error(side + ": use at most 524,288 characters per capture.");
     if (!text.trim() && side === "Replies") return [[], []];
@@ -22,6 +39,7 @@
     }
     let array;
     try { array = JSON.parse(text); } catch { throw Error(side + ": invalid JSON. Check commas, quotes and brackets."); }
+    rejectRepeatedMembers(text,side);
     if (!Array.isArray(array)) throw Error(side + ": paste a JSON array, not a single object.");
     if (!array.length && side === "Requests") throw Error("Requests: a request batch cannot be empty.");
     if (array.length > MAX_ROWS) throw Error(side + ": maximum 2,000 entries per side.");
