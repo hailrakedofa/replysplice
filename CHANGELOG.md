@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- Compare two saved local captures from the command line, with exact typed-ID routing differences, independent slot movement, method reuse, and undetermined identities.
+- Produce a payload-minimized JSON comparison, human-readable diagnostics, and opt-in check exit codes suitable for regression fixtures.
+- Preserve the existing standalone browser artifact and case/report v1 formats unchanged.
+
 ## 1.0.0
 
 - Reconcile an offline Ethereum JSON-RPC batch by exact typed ID instead of response order.

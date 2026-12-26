@@ -1,6 +1,20 @@
 # Verification
 
-The checks below ran against the single-file release. No wallet, production endpoint or real user capture was used.
+### 1.1 command-line comparison
+
+Node 24.24.0: 27 passing test groups (16 original core groups and 11 new comparison groups). The latter include 720 independent reply permutations, a 2,000-request reverse permutation, exact integer lexemes beyond 2^53, method reuse, missing/result/error transitions, unsupported identities, duplicate request/reply handling, counted unkeyed requests and unpaired replies, payload minimization, and actual CLI subprocess exit codes (including the shipped sample comparison).
+
+```sh
+npm test
+npm run check:build
+node scripts/compare.cjs examples/crossed-batch.json examples/second-observation.json
+```
+
+The standalone browser HTML, core reconciler, original demo and v1 case/report formats have not changed. The byte-for-byte build check passed. The prior browser checks listed below were not rerun for this CLI-only change: a usable Chromium binary was not installed in the test environment. Native Windows/macOS and other Node versions were not rechecked.
+
+### 1.0 standalone browser release
+
+The following checks were recorded for the single-file release. No wallet, production endpoint or real user capture was used.
 
 | Layer | Result |
 | --- | --- |
