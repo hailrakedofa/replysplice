@@ -35,6 +35,36 @@ The standalone HTML makes **no network requests**. Nothing is sent, persisted au
 
 Protocol background: [JSON-RPC 2.0 specification, sections 4–6](https://www.jsonrpc.org/specification) and [Ethereum JSON-RPC API](https://ethereum.org/developers/docs/apis/json-rpc/).
 
+## Compare two captures in a regression fixture (Node 18+)
+
+Use **Save case** in the browser before and after a change. The CLI compares the two local files; it never sends an RPC request. Try the included synthetic comparison first:
+
+```sh
+node scripts/compare.cjs examples/crossed-batch.json examples/second-observation.json
+```
+
+Two requests change outcome (one missing reply and one RPC error become paired results), three move to different reply slots, and the previously unmatched reply is not in the second capture. Then compare your own saved cases:
+
+```sh
+node scripts/compare.cjs baseline.json current.json
+node scripts/compare.cjs --json baseline.json current.json > comparison.json
+node scripts/compare.cjs --check baseline.json current.json
+node scripts/compare.cjs --check --check-order baseline.json current.json
+```
+
+The human-readable summary previews up to 50 changes; JSON contains the entire comparison. The comparator matches unique request IDs by the same exact typed identity as the browser (integer `7` is different from string `"7"`). It compares routing outcomes, error codes and peer positions. A reused ID with a different method is labeled separately, and duplicate or invalid request envelopes are not paired. Unkeyed requests (including notifications) and unpaired replies are counted by their visible diagnostic identity, without inferring individual correspondence.
+
+This is a **routing-diagnostics comparison**, not a comparison of parameters, result bodies, error messages, timing, or correctness of RPC behavior. IDs and methods are included in its report; use synthetic/redacted cases and inspect exports before sharing. Case names and raw traffic are not included. Cases with unresolved, unsupported, invalid or ambiguous entries can produce incomplete comparisons even when their visible counts look identical.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Comparison completed (default), or `--check` found no observed difference and no unresolved identity. |
+| 1 | `--check` found a change in routing outcome, method, request presence or inventory. With `--check-order`, slot movement is also checked. |
+| 2 | Invalid arguments or unreadable/invalid case. |
+| 3 | `--check` found no observed difference, but invalid/ambiguous/unresolved entries prevent a complete comparison. |
+
+A known missing reply or matching RPC error may remain unchanged; exit 0 does not mean the original batch is healthy. A nonzero check is not evidence of a protocol violation: legitimate changes also appear as differences. Legal reordering alone is not a check failure unless `--check-order` is set. The program accepts only saved Replysplice case v1 files, not report files or raw RPC JSON.
+
 ## Develop and verify
 
 Node 18+ builds the standalone page without dependencies:
