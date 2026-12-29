@@ -1,5 +1,11 @@
 # Verification
 
+### 1.2 replayable synthetic routing fixtures
+
+Run `npm test` for the 27 previous test groups and 9 fixture groups. The latter exercise the real CLI, v1 file loading, before/after checks, refusal to overwrite a directory, malformed input and output minimization. The independent seeded oracle checks 240 distinct capture pairs and global alias equivalence; a 2,000-row reverse permutation checks that the entire routing board survives, not just its first page.
+
+On Linux x64 with Node 24.24.0, 36/36 passed and `npm run check:build` confirmed the previous standalone HTML and original sample are byte-identical. Additional release checks covered 2,100 combinations of envelope/ID shapes and 40 comparisons with the 1.1 CLI: exit status, stdout and stderr remained identical across all four exit codes. All examples were synthetic. The new CLI has no runtime dependencies; no provider or production capture is necessary. Browser UI interaction, native Windows/macOS, other Node versions and any claim of anonymity are **not** part of this verification.
+
 ### 1.1 command-line comparison
 
 Node 24.24.0: 27 passing test groups (16 original core groups and 11 new comparison groups). The latter include 720 independent reply permutations, a 2,000-request reverse permutation, exact integer lexemes beyond 2^53, method reuse, missing/result/error transitions, unsupported identities, duplicate request/reply handling, counted unkeyed requests and unpaired replies, payload minimization, and actual CLI subprocess exit codes (including the shipped sample comparison).

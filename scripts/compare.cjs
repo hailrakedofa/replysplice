@@ -1,34 +1,13 @@
 #!/usr/bin/env node
 "use strict";
-const fs = require("node:fs");
+const { readCaseFile: read } = require("./read-case.cjs");
 const { compareCaseTexts } = require("../src/compare.cjs");
-const MAX_FILE_BYTES = 8 * 1024 * 1024 + 8192;
 const MAX_PRINTED = 50;
 const usage = "Usage: node scripts/compare.cjs [--json] [--check] [--check-order] BASELINE.json CURRENT.json\n" +
   "Compare two local Replysplice case v1 files. --check fails on observed routing differences; " +
   "--check-order includes slot movement. Unknown identities make the check incomplete.\n" +
   "Exit: 0 comparison completed (or check found no difference), 1 check found differences, 2 input/usage error, 3 check incomplete.\n";
 
-function read(file) {
-  try {
-    // Use a bounded read rather than loading an arbitrarily large file or device.
-    const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK || 0));
-    try {
-      const stat = fs.fstatSync(fd);
-      if (!stat.isFile()) throw Error("Choose a regular case file.");
-      if (stat.size > MAX_FILE_BYTES) throw Error("Case file is too large.");
-      const bytes = Buffer.alloc(stat.size + 1);
-      let len = 0;
-      while (len < bytes.length) {
-        const n = fs.readSync(fd, bytes, len, bytes.length - len, null);
-        if (!n) break;
-        len += n;
-      }
-      if (len !== stat.size) throw Error("Case file changed during reading; try again.");
-      return new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, len));
-    } finally { fs.closeSync(fd); }
-  } catch (err) { throw Error("Could not read case file: " + err.message); }
-}
 const json = JSON.stringify;
 const text = value => {
   const str = json(value);
