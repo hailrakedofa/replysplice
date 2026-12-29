@@ -65,6 +65,31 @@ This is a **routing-diagnostics comparison**, not a comparison of parameters, re
 
 A known missing reply or matching RPC error may remain unchanged; exit 0 does not mean the original batch is healthy. A nonzero check is not evidence of a protocol violation: legitimate changes also appear as differences. Legal reordering alone is not a check failure unless `--check-order` is set. The program accepts only saved Replysplice case v1 files, not report files or raw RPC JSON.
 
+## Share a replayable routing fixture (Node 18+)
+
+A saved case includes the original traffic. A report omits payloads but cannot be reopened as a case. To reproduce a **routing problem** without copying the source identifiers or payloads, generate a synthetic case in a new local directory:
+
+```sh
+node scripts/fixture.cjs --out shared-case examples/crossed-batch.json
+```
+
+Open `shared-case/case.json` with **Open case** in the existing browser workbench. In the crossed example it still shows four pairs, three changed slots, one notification and three entries needing attention. Request 01 (integer `1`) still connects to reply 03; request 02 (string `"1"`) still connects to reply 01.
+
+To preserve identity **between two observations**, generate both together:
+
+```sh
+node scripts/fixture.cjs --out shared-pair examples/crossed-batch.json examples/second-observation.json
+node scripts/compare.cjs --check shared-pair/baseline.json shared-pair/current.json
+```
+
+The example check returns 1: the two changed outcomes, three moved slots and changed unpaired-reply inventory are still visible. Do not generate two unrelated single fixtures and then compare them: each invocation starts a new alias vocabulary. Node applications can use `require("./src/fixture.cjs").makeFixtures(caseText[, currentText])`; it returns one or two plain v1 case objects.
+
+**Kept:** request and reply order, typed identity equality, numeric/string lookalike relationships, method equality, error-code equality, peer slots, and routing status (including unresolved, invalid and ambiguous entries). Both inputs share aliases in pair mode. Before writing a fixture, Replysplice parses it again and compares every row's type, aliased identity, method, error code, status, index and peer with the original diagnostic model.
+
+**Replaced or omitted:** source names, original IDs, methods and error codes, params, results, error messages/data, extra properties, invalid-envelope details and formatting. It rebuilds envelopes from routing facts; it never takes payload values and edits them in place. Exact magnitudes, spelling (including large numeric IDs), result shape, validation reason, method semantics, timing and wire behavior are **not** preserved. Synthetic values may coincidentally match an original value. Output is **not anonymization**: batch shape, counts, reuse patterns, ordering, errors and cross-capture relationships are visible. Inspect fixtures before sharing; do not use them to reproduce parsing, payload or provider-specific behavior.
+
+Inputs are bounded regular UTF-8 saved case files; the existing reconciler's limits apply. The local CLI creates a **new** directory and will not overwrite an existing path. It writes only `case.json`, or `baseline.json` and `current.json`. Input/usage/write failures return 2. Invalid input creates no directory; a filesystem failure after directory creation can leave partial files. No network request, alias key, persistent mapping, runtime dependency or external service is involved.
+
 ## Develop and verify
 
 Node 18+ builds the standalone page without dependencies:
